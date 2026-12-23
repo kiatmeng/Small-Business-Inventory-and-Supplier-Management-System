@@ -36,3 +36,5 @@ body.login { background: #e9f0f8; }
     .sidebar.offcanvas-lg { display: block; background-color: var(--sidebar) !important; }
     .main { margin-left: var(--sidebar-width); }
 }
+.table-search { max-width: 320px; }
+.form-card { max-width: 720px; }

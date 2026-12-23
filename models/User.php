@@ -19,6 +19,18 @@ class User
         if ($username === 'admin' && $password === 'admin123') {
             return ['userID' => 1, 'username' => 'admin', 'fullName' => 'Admin', 'role' => 'Admin'];
         }
+        if ($username === 'staff' && $password === 'staff123') {
+            return ['userID' => 2, 'username' => 'staff', 'fullName' => 'John Doe', 'role' => 'Staff'];
+        }
         return null;
+    }
+
+    /** TODO(Backend): SELECT userID, username, fullName, email, role FROM Users */
+    public static function all(): array
+    {
+        return [
+            ['userID' => 1, 'username' => 'admin', 'fullName' => 'Admin', 'email' => 'admin@example.com', 'role' => 'Admin'],
+            ['userID' => 2, 'username' => 'staff', 'fullName' => 'John Doe', 'email' => 'john@example.com', 'role' => 'Staff'],
+        ];
     }
 }

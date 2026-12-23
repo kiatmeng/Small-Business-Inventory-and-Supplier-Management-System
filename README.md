@@ -6,7 +6,7 @@
 - XAMPP：把 `stockflow` 文件夹放进 `htdocs`，开启 Apache，打开 http://localhost/stockflow/
 - 或者在文件夹里执行 `php -S localhost:8000`
 - 需要联网（Bootstrap 从 CDN 加载）
-- 测试账号：`admin` / `admin123`（接好数据库后删掉，在 `models/User.php`）
+- 测试账号：Admin `admin` / `admin123`，Staff `staff` / `staff123`（接好数据库后删掉，在 `models/User.php`）
 
 ## 分工位置
 | 文件夹 | 内容 | 谁改 |
@@ -25,12 +25,11 @@
 - `password` 用 `password_hash()` 储存
 - 表名照 ERD：`Users`, `Suppliers`, `Categories`, `Products`, `Stock_Transactions`
 
-## 新增页面
-1. 在 `controllers/` 写 Controller，页面开头调用 `require_login()`
-2. 在 `index.php` 把对应的 `case` 指向它
-3. View 参考 `views/placeholder.php`；表单加 `class="needs-validation" novalidate` 和 CSRF 隐藏栏位
+## CRUD 页面
+- `controllers/ResourceController.php`：五个模块的栏位设定，POST 处理处有 `TODO(Backend)`
+- `views/resource/list.php`、`form.php`：共用的列表和表单
+- 目前按 Save / Delete 只会提示 "Preview only"，不会储存
+- 画面已按角色隐藏按钮，Controller 也挡了 Staff 进入新增 / 编辑页
+- 服务器端验证还没做（backend）
 
-## 还没做
-- Products / Suppliers / Categories / Transactions / Users 的 CRUD 页面
-- 按角色限制权限（例如只有 Admin 能进 Users）
-"# Small-Business-Inventory-and-Supplier-Management-System" 
+

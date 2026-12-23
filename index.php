@@ -9,6 +9,7 @@ require __DIR__ . '/config/helpers.php';
 require __DIR__ . '/controllers/HomeController.php';
 require __DIR__ . '/controllers/AuthController.php';
 require __DIR__ . '/controllers/DashboardController.php';
+require __DIR__ . '/controllers/ResourceController.php';
 
 $page = $_GET['page'] ?? 'home';
 
@@ -30,16 +31,16 @@ switch ($page) {
         (new DashboardController())->index();
         break;
 
-    // TODO(Backend): CRUD 页面做好后，把对应的 case 换成自己的 Controller
     case 'products':
     case 'suppliers':
     case 'categories':
     case 'transactions':
     case 'users':
-        require_login();
-        $activePage = $page;
-        $pageTitle  = $page === 'transactions' ? 'Stock Transactions' : ucfirst($page);
-        require __DIR__ . '/views/placeholder.php';
+        (new ResourceController($page))->handle($_GET['action'] ?? 'index');
+        break;
+
+    case 'low-stock':
+        (new DashboardController())->lowStock();
         break;
 
     default:

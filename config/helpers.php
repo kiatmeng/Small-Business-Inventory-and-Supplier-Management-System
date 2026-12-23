@@ -19,6 +19,21 @@ function require_login(): void
     }
 }
 
+/** 只用来决定画面显示什么；真正写入数据时 backend 也要检查 */
+function is_admin(): bool
+{
+    return ($_SESSION['user']['role'] ?? '') === 'Admin';
+}
+
+function require_admin(): void
+{
+    require_login();
+    if (!is_admin()) {
+        http_response_code(403);
+        exit('Access denied. Admin only. <a href="index.php?page=dashboard">Back</a>');
+    }
+}
+
 function csrf_token(): string
 {
     if (empty($_SESSION['csrf'])) {

@@ -5,8 +5,12 @@ $menu = [
     'suppliers'    => ['Suppliers',          'bi-people'],
     'categories'   => ['Categories',         'bi-layers'],
     'transactions' => ['Stock Transactions', 'bi-arrow-left-right'],
+    'low-stock'    => ['Low Stock Alerts',   'bi-bell'],
     'users'        => ['Users',              'bi-person'],
 ];
+if (!is_admin()) {
+    unset($menu['users']);
+}
 ?>
 <aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar">
     <div class="d-flex align-items-center justify-content-between p-3">

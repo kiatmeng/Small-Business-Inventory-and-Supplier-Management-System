@@ -9,6 +9,7 @@
             <i class="bi bi-person"></i> <?= e($_SESSION['user']['fullName']) ?>
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
+            <li><span class="dropdown-item-text small text-secondary">Role: <?= e($_SESSION['user']['role']) ?></span></li>
             <li><a class="dropdown-item" href="index.php?page=logout">Logout</a></li>
         </ul>
     </div>
