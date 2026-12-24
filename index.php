@@ -11,6 +11,15 @@ require __DIR__ . '/controllers/AuthController.php';
 require __DIR__ . '/controllers/DashboardController.php';
 require __DIR__ . '/controllers/ResourceController.php';
 
+// 数据库出错时：细节写进 error log，用户只看到简单的讯息
+set_exception_handler(function (Throwable $e): void {
+    error_log((string) $e);
+    http_response_code(500);
+    echo $e instanceof PDOException
+        ? 'Database error. Please check that MySQL is running and inventory_system is imported.'
+        : 'Something went wrong. Please try again.';
+});
+
 $page = $_GET['page'] ?? 'home';
 
 switch ($page) {

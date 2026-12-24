@@ -1,19 +1,48 @@
 <?php
+require_once __DIR__ . '/../config/database.php';
+
 class Supplier
 {
-    /** TODO(Backend): SELECT COUNT(*) FROM Suppliers */
     public static function count(): int
     {
-        return 18;
+        return (int) db()->query('SELECT COUNT(*) FROM suppliers')->fetchColumn();
     }
 
-    /** TODO(Backend): SELECT * FROM Suppliers */
     public static function all(): array
     {
-        return [
-            ['supplierID' => 1, 'supplierName' => 'TechSource Sdn Bhd', 'contactPerson' => 'Ali', 'phone' => '012-000 0001', 'email' => 'sales@techsource.example', 'address' => 'Kuala Lumpur'],
-            ['supplierID' => 2, 'supplierName' => 'OfficePro Trading', 'contactPerson' => 'Mei Ling', 'phone' => '012-000 0002', 'email' => 'hello@officepro.example', 'address' => 'Petaling Jaya'],
-            ['supplierID' => 3, 'supplierName' => 'PaperWorks Supply', 'contactPerson' => 'Kumar', 'phone' => '012-000 0003', 'email' => 'order@paperworks.example', 'address' => 'Shah Alam'],
-        ];
+        return db()->query('SELECT * FROM suppliers ORDER BY supplierID')->fetchAll();
+    }
+
+    public static function find(int $id): ?array
+    {
+        $stmt = db()->prepare('SELECT * FROM suppliers WHERE supplierID = ?');
+        $stmt->execute([$id]);
+        return $stmt->fetch() ?: null;
+    }
+
+    public static function create(array $data): void
+    {
+        $stmt = db()->prepare(
+            'INSERT INTO suppliers (supplierName, contactPerson, phone, email, address) VALUES (?, ?, ?, ?, ?)'
+        );
+        $stmt->execute([
+            $data['supplierName'], $data['contactPerson'], $data['phone'], $data['email'], $data['address'],
+        ]);
+    }
+
+    public static function update(int $id, array $data): void
+    {
+        $stmt = db()->prepare(
+            'UPDATE suppliers SET supplierName = ?, contactPerson = ?, phone = ?, email = ?, address = ?
+             WHERE supplierID = ?'
+        );
+        $stmt->execute([
+            $data['supplierName'], $data['contactPerson'], $data['phone'], $data['email'], $data['address'], $id,
+        ]);
+    }
+
+    public static function delete(int $id): void
+    {
+        db()->prepare('DELETE FROM suppliers WHERE supplierID = ?')->execute([$id]);
     }
 }

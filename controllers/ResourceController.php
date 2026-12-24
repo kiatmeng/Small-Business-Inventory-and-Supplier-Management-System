@@ -4,6 +4,7 @@ require_once __DIR__ . '/../models/Product.php';
 require_once __DIR__ . '/../models/Supplier.php';
 require_once __DIR__ . '/../models/Category.php';
 require_once __DIR__ . '/../models/StockTransaction.php';
+require_once __DIR__ . '/../config/validation.php';
 
 /**
  * Products / Suppliers / Categories / Transactions / Users 共用的 Controller
@@ -35,15 +36,32 @@ class ResourceController
             require_admin();
         }
 
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            if (!hash_equals(csrf_token(), (string) ($_POST['csrf'] ?? ''))) {
+        $id     = (int) ($_POST['id'] ?? $_GET['id'] ?? 0);
+        $record = [];
+        $errors = [];
+
+        // 编辑 / 删除前，先确认这笔资料存在
+        if ($action === 'edit' || $action === 'delete') {
+            $record = $this->model()::find($id);
+            if ($record === null) {
+                flash($this->config['singular'] . ' not found.', 'danger');
                 redirect($this->page);
             }
-            // TODO(Backend): 在这里做服务器端验证，然后 INSERT / UPDATE / DELETE
-            //   $this->page = 哪个模块，$action = create / edit / delete
-            //   进出货要同时更新 Products.quantity，userID 用 $_SESSION['user']['userID']
-            $_SESSION['flash'] = 'Preview only: the database is not connected yet, so nothing was saved.';
-            redirect($this->page);
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!hash_equals(csrf_token(), (string) ($_POST['csrf'] ?? ''))) {
+                flash('Your session expired. Please try again.', 'danger');
+                redirect($this->page);
+            }
+            if ($action === 'delete') {
+                $this->delete($id);
+            }
+            if ($action === 'create' || $action === 'edit') {
+                $data   = $this->input();
+                $errors = $this->save($action, $id, $data);   // 成功会直接跳回列表
+                $record = array_merge($record, $data);        // 失败就保留用户刚才填的资料
+            }
         }
 
         $page       = $this->page;
@@ -51,14 +69,7 @@ class ResourceController
         $activePage = $this->page;
 
         if ($action === 'create' || $action === 'edit') {
-            $record = [];
-            if ($action === 'edit') {
-                $matches = array_filter($config['rows'], fn ($r) => $r[$config['key']] == ($_GET['id'] ?? ''));
-                $record = reset($matches) ?: null;
-                if ($record === null) {
-                    redirect($this->page);
-                }
-            }
+            $isEdit    = $action === 'edit';
             $pageTitle = ($action === 'edit' ? 'Edit ' : 'Add ') . $config['singular'];
             require __DIR__ . '/../views/resource/form.php';
             return;
@@ -66,6 +77,101 @@ class ResourceController
 
         $pageTitle = $config['title'];
         require __DIR__ . '/../views/resource/list.php';
+    }
+
+    /** 这一页用哪个 Model */
+    private function model(): string
+    {
+        return [
+            'products'   => Product::class,
+            'suppliers'  => Supplier::class,
+            'categories' => Category::class,
+            'users'      => User::class,
+        ][$this->page];
+    }
+
+    /** 从 $_POST 取出表单栏位（只拿 config 里有的栏位） */
+    private function input(): array
+    {
+        $data = [];
+        foreach ($this->config['fields'] as $name => $field) {
+            $value = $_POST[$name] ?? '';
+            $value = is_string($value) ? $value : '';
+            $data[$name] = $field[1] === 'password' ? $value : trim($value);
+        }
+        return $data;
+    }
+
+    /** 验证，然后 INSERT / UPDATE。返回错误讯息；成功的话跳回列表 */
+    private function save(string $action, int $id, array $data): array
+    {
+        $fields = $this->config['fields'];
+        $isSelf = $this->page === 'users' && $action === 'edit' && $id === (int) $_SESSION['user']['userID'];
+        if ($this->page === 'users' && $action === 'edit') {
+            $fields['password'][2] = false;   // 编辑时 password 可以留空
+        }
+
+        $errors = validate($data, $fields);
+        if ($isSelf && $data['role'] !== 'Admin') {
+            $errors['role'] = 'You cannot remove your own Admin role.';
+        }
+        if ($errors) {
+            return $errors;
+        }
+
+        // 没填的选填栏位存成 NULL
+        $row = array_map(fn ($value) => $value === '' ? null : $value, $data);
+
+        try {
+            if ($this->page === 'transactions') {
+                if (!StockTransaction::record($row, (int) $_SESSION['user']['userID'])) {
+                    return ['quantity' => 'Not enough stock for this Stock Out.'];
+                }
+            } elseif ($action === 'edit') {
+                $this->model()::update($id, $row);
+            } else {
+                $this->model()::create($row);
+            }
+        } catch (PDOException $e) {
+            return $this->duplicateError($e);
+        }
+
+        if ($isSelf) {
+            $_SESSION['user']['username'] = $data['username'];
+            $_SESSION['user']['fullName'] = $data['fullName'];
+        }
+        flash($this->config['singular'] . ($action === 'edit' ? ' updated' : ' added') . ' successfully.', 'success');
+        redirect($this->page);
+    }
+
+    private function delete(int $id): void
+    {
+        try {
+            $this->model()::delete($id);
+            flash($this->config['singular'] . ' deleted successfully.', 'success');
+        } catch (PDOException $e) {
+            // 1451 = 有别的 table 用 Foreign Key 指着这笔资料
+            if (($e->errorInfo[1] ?? 0) !== 1451) {
+                throw $e;
+            }
+            flash('Cannot delete this ' . strtolower($this->config['singular'])
+                . ' because other records are still using it.', 'danger');
+        }
+        redirect($this->page);
+    }
+
+    /** 1062 = UNIQUE 栏位重复（例如 SKU），换成用户看得懂的讯息；其他错误照样丢出去 */
+    private function duplicateError(PDOException $e): array
+    {
+        if (($e->errorInfo[1] ?? 0) === 1062) {
+            $key = strrchr($e->getMessage(), ' ');   // 讯息最后是 key 的名字，例如 'sku'
+            foreach ($this->config['fields'] as $name => $field) {
+                if (str_contains($key, $name)) {
+                    return [$name => "This {$field[0]} is already used."];
+                }
+            }
+        }
+        throw $e;
     }
 
     /**

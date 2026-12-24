@@ -34,6 +34,12 @@ function require_admin(): void
     }
 }
 
+/** 存一则讯息，下一页显示一次。$type：success / danger */
+function flash(string $message, string $type): void
+{
+    $_SESSION['flash'] = ['message' => $message, 'type' => $type];
+}
+
 function csrf_token(): string
 {
     if (empty($_SESSION['csrf'])) {

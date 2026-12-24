@@ -52,7 +52,8 @@ $stats = [
                             <tr><td colspan="6" class="text-center text-secondary py-4">No transactions yet.</td></tr>
                         <?php endif; ?>
                         <?php foreach ($recentTransactions as $row): ?>
-                            <?php foreach (['transactionID', 'productName', 'transactionType', 'quantity', 'transactionDate', 'fullName'] as $column): ?>
+                            <tr>
+                                <?php foreach (['transactionID', 'productName', 'transactionType', 'quantity', 'transactionDate', 'fullName'] as $column): ?>
                                     <td><?php require __DIR__ . '/partials/transaction_cells.php'; ?></td>
                                 <?php endforeach; ?>
                             </tr>
